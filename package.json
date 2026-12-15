@@ -1,16 +1,17 @@
 {
   "name": "mailnest",
   "version": "1.0.0",
-  "description": "Self-hosted email testing inbox (Mailtrap alternative) with SMTP + HTTP ingest, live UI, multi-inbox.",
+  "description": "Self-hosted email testing inbox (Mailtrap alternative) with SMTP + HTTP ingest, live UI and multi-inbox. Runs on Bun.",
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "seed": "node scripts/seed.js"
+    "start": "bun src/server.js",
+    "dev": "bun --watch src/server.js",
+    "seed": "bun scripts/seed.js",
+    "smoke": "bun scripts/smoke.mjs"
   },
   "engines": {
-    "node": ">=22.13"
+    "bun": ">=1.2"
   },
   "dependencies": {
     "mailparser": "^3.15.5",

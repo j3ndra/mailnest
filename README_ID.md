@@ -19,18 +19,18 @@
 - Snippet integrasi siap salin: Nodemailer, Laravel, Django, Python, cURL
 - **HTTP ingest API** — kirim email lewat HTTPS saat port SMTP tidak bisa dibuka (cocok untuk VPS NAT)
 - Dark / light mode, shortcut keyboard (`j`/`k`, `d`, `/`), nyaman di mobile
-- Retensi otomatis, satu file SQLite, ringan (hanya 3 dependency npm)
+- Retensi otomatis, satu file SQLite, ringan (jalan di Bun, hanya 3 dependency)
 
 | Tab Check | Dark mode | Mobile |
 |---|---|---|
 | ![](docs/screenshots/check.png) | ![](docs/screenshots/dark.png) | <img src="docs/screenshots/mobile.png" width="180"> |
 
 ## Mulai cepat (lokal)
-Butuh Node ≥ 22.13 (memakai `node:sqlite` bawaan, tanpa native build).
+Butuh [Bun](https://bun.sh) ≥ 1.2 (memakai `bun:sqlite` bawaan, tanpa native build).
 ```bash
-npm install
-ADMIN_PASSWORD=dev npm start          # UI di :3000, SMTP di :2525
-npm run seed                          # opsional: kirim email contoh (set env SMTP_USER / SMTP_PASS)
+bun install
+ADMIN_PASSWORD=dev bun run start          # UI di :3000, SMTP di :2525
+bun run seed                          # opsional: kirim email contoh (set env SMTP_USER / SMTP_PASS)
 ```
 Buka <http://localhost:3000>, login dengan `ADMIN_PASSWORD`, lalu klik **Integration** pada sebuah inbox untuk melihat kredensial SMTP-nya.
 

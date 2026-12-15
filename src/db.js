@@ -1,8 +1,8 @@
-import { DatabaseSync } from 'node:sqlite';
+import { Database } from 'bun:sqlite';
 import path from 'node:path';
 
 export function openDb(dir) {
-  const db = new DatabaseSync(path.join(dir, 'mailnest.db'));
+  const db = new Database(path.join(dir, 'mailnest.db'), { create: true, strict: true });
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;

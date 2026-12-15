@@ -1,4 +1,4 @@
-// Usage: SMTP_HOST=localhost SMTP_PORT=2525 SMTP_USER=... SMTP_PASS=... node scripts/seed.js
+// Usage: SMTP_HOST=localhost SMTP_PORT=2525 SMTP_USER=... SMTP_PASS=... bun scripts/seed.js
 import nodemailer from 'nodemailer';
 
 const t = nodemailer.createTransport({

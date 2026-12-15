@@ -19,18 +19,18 @@
 - Copy-paste integration snippets: Nodemailer, Laravel, Django, Python, cURL
 - **HTTP ingest API** — send email over HTTPS when SMTP ports are not reachable (ideal for NAT)
 - Dark / light theme, keyboard shortcuts (`j`/`k`, `d`, `/`), mobile friendly
-- Automatic retention, single SQLite file, tiny footprint (3 npm dependencies)
+- Automatic retention, single SQLite file, tiny footprint (runs on Bun, 3 dependencies)
 
 | Check tab | Dark mode | Mobile |
 |---|---|---|
 | ![](docs/screenshots/check.png) | ![](docs/screenshots/dark.png) | <img src="docs/screenshots/mobile.png" width="180"> |
 
 ## Quick start (local)
-Requires Node ≥ 22.13 (uses the built-in `node:sqlite`, no native build).
+Requires [Bun](https://bun.sh) ≥ 1.2 (uses the built-in `bun:sqlite`, no native build).
 ```bash
-npm install
-ADMIN_PASSWORD=dev npm start          # UI on :3000, SMTP on :2525
-npm run seed                          # optional: send sample emails (see SMTP_USER / SMTP_PASS env)
+bun install
+ADMIN_PASSWORD=dev bun run start          # UI on :3000, SMTP on :2525
+bun run seed                          # optional: send sample emails (see SMTP_USER / SMTP_PASS env)
 ```
 Open <http://localhost:3000>, sign in with `ADMIN_PASSWORD`, then click **Integration** on an inbox for its SMTP credentials.
 

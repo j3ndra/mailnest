@@ -1,5 +1,5 @@
 // End-to-end smoke test against a running server.
-// Usage: BASE=http://localhost:3000 SMTP_PORT=2525 ADMIN_PASSWORD=x node scripts/smoke.mjs
+// Usage: BASE=http://localhost:3000 SMTP_PORT=2525 ADMIN_PASSWORD=x bun scripts/smoke.mjs
 import assert from 'node:assert/strict';
 import nodemailer from 'nodemailer';
 
