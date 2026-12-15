@@ -45,7 +45,7 @@ Then:
 1. In **Environment** set (see `.env.example`):
    ```
    ADMIN_PASSWORD=a-strong-password
-   SMTP_PUBLIC_PORT=20123        # a port your NAT provider forwards to the VPS
+   SMTP_PUBLIC_PORT=17030        # the PUBLIC port your provider assigned to the SMTP forward
    PUBLIC_SMTP_HOST=your.nat.host.or.ip
    ```
 2. In **Domains** add host `mail.yourdomain.com`, **Service Name** `mailnest`, **Port** `3000`, HTTPS on.
@@ -55,11 +55,30 @@ Then:
 | Situation | What to do |
 |---|---|
 | Only 80/443 are reachable from outside | The web UI works through Traefik. To send mail from outside, use the **HTTP ingest** API (`POST /api/inboxes/:id/ingest`; snippet under *Integration → HTTP*). |
-| Your provider gives you a port range (e.g. 20100–20120) | Set `SMTP_PUBLIC_PORT` to one of them. The compose file maps `host:<port>` → container `2525`. |
+| Your provider forwards a public port to a VPS port (the public port is often assigned automatically) | `SMTP_HOST_PORT` = the **VPS** port you forward; `SMTP_PUBLIC_PORT` = the **public** port you were given (only used for the snippets in the UI). See [No domain](#no-domain-port-forwarding-only). |
 | Your other apps run on the same Dokploy | No public port needed: use host `mailnest`, port `2525` over `dokploy-network`. |
 | Domain is proxied by Cloudflare | Fine for the web UI (SSE works). **SMTP cannot go through Cloudflare's proxy** — set `PUBLIC_SMTP_HOST` to the direct IP/host. |
 
 **Security:** SMTP requires authentication by default (`SMTP_REQUIRE_AUTH=true`) and Mailnest never relays mail to the outside, so it is not an open relay. Still use a strong admin password; the session cookie is `HttpOnly` and `Secure` behind HTTPS.
+
+### No domain: port forwarding only
+Works with providers that forward a public `IP:port` to a port on your VPS (the public port is assigned automatically). Example with a Dokploy **Application** (Docker provider):
+
+1. **Forward two VPS ports** in the provider panel: `8080` (web UI) and `2525` (SMTP). Don't use `3000` — Dokploy itself listens on it. Note the public ports you get, e.g. `IP:17031` → 8080 and `IP:17032` → 2525.
+2. **Dokploy → Application → General → Docker**: image `ghcr.io/<owner>/<repo>:latest` (use `latest`, not a `sha-…` tag, or redeploys never move forward). The package is public, so leave registry credentials empty.
+3. **Environment**:
+   ```
+   ADMIN_PASSWORD=a-strong-unique-password
+   PUBLIC_SMTP_HOST=<public IP>
+   SMTP_PUBLIC_PORT=17032        # the public port that forwards to VPS port 2525
+   ```
+4. **Advanced → Ports**: published `8080` → target `3000`, and published `2525` → target `2525` (both TCP).
+5. **Advanced → Volumes**: a *Volume* mount, name `mailnest-data`, path `/data` (keeps your inboxes across redeploys).
+6. Deploy, then open `http://<public IP>:17031`.
+
+> The web UI and SMTP are plain HTTP/unencrypted here, so the admin password travels in clear text. Use a unique password. If your provider offers free HTTPS "domains" that proxy to a VPS port, you can put the UI behind one later (backend `HTTP`, VPS port `8080`).
+
+**Compose users:** set `WEB_BIND=0.0.0.0`, `WEB_HOST_PORT=8080`, `SMTP_HOST_PORT=2525` and `SMTP_PUBLIC_PORT=<public port>`.
 
 ## CI/CD: build image and auto-redeploy
 `.github/workflows/docker.yml` runs on every push to `main`:
@@ -111,11 +130,12 @@ The inbox API token also works for `GET /api/inboxes/:id/messages` and `GET /api
 | `ADMIN_PASSWORD` | *(random, printed in the log)* | UI password |
 | `SESSION_SECRET` | *(generated, stored in `/data`)* | Cookie signing secret |
 | `SMTP_REQUIRE_AUTH` | `true` | `false` → anonymous SMTP lands in the first inbox |
-| `SMTP_PUBLIC_PORT` / `PUBLIC_SMTP_HOST` | `2525` / UI domain | Shown in snippets; `SMTP_PUBLIC_PORT` is also the host port in compose |
+| `SMTP_PUBLIC_PORT` / `PUBLIC_SMTP_HOST` | `2525` / UI domain | Shown in the UI snippets only |
 | `MAX_MESSAGES_PER_INBOX` | `500` | Oldest messages are removed automatically |
 | `RETENTION_DAYS` | `14` | `0` disables age-based cleanup |
 | `MAX_MESSAGE_MB` | `25` | Maximum email size |
 | `SMTP_TLS_KEY` / `SMTP_TLS_CERT` | – | Enables STARTTLS when both are set |
+| `SMTP_HOST_PORT` / `WEB_HOST_PORT` / `WEB_BIND` | `2525` / `8080` / `127.0.0.1` | Compose only: VPS ports and bind address of the web UI |
 | `PORT` / `SMTP_PORT` / `DATA_DIR` | `3000` / `2525` / `./data` | Listen ports and storage path |
 
 ## Project layout

@@ -14,11 +14,13 @@ services:
       RETENTION_DAYS: ${RETENTION_DAYS:-14}
     volumes:
       - mailnest-data:/data
-    # Port SMTP di host. Di VPS NAT, isi SMTP_PUBLIC_PORT dengan salah satu port
-    # yang di-forward provider (mis. 20123) -> container tetap listen di 2525.
-    # Web UI (3000) TIDAK dipublish; diakses lewat Traefik/Domain Dokploy.
+    # SMTP_HOST_PORT = port di VPS (yang kamu forward di panel provider NAT).
+    # SMTP_PUBLIC_PORT = port publik hasil forward, HANYA untuk tampilan snippet di UI.
+    # Web UI default hanya di localhost (untuk Traefik/Domain). Tanpa domain:
+    # set WEB_BIND=0.0.0.0 lalu forward WEB_HOST_PORT dari panel provider.
     ports:
-      - "${SMTP_PUBLIC_PORT:-2525}:2525"
+      - "${SMTP_HOST_PORT:-2525}:2525"
+      - "${WEB_BIND:-127.0.0.1}:${WEB_HOST_PORT:-8080}:3000"
     networks:
       - dokploy-network
 
