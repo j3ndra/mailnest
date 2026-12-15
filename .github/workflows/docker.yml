@@ -79,3 +79,21 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Redeploy on Dokploy
+    needs: docker
+    # Only for pushes to main, after the image is already in GHCR.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Trigger Dokploy webhook
+        env:
+          # Optional: skipped (with a notice) when the secret is not configured.
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: sh scripts/dokploy-deploy.sh

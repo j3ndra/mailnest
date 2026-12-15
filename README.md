@@ -1,90 +1,131 @@
 <p align="center"><img src="brand/logo-horizontal.png" alt="Mailnest" width="420"></p>
 
-# Mailnest 🪺
+<p align="center">
+  <b>English</b> · <a href="README_ID.md">Bahasa Indonesia</a>
+</p>
 
-Alternatif Mailtrap self-hosted: tangkap semua email dari aplikasi kamu (SMTP **atau** HTTP) dan lihat di UI modern, realtime.
+<p align="center">
+  A self-hosted email testing inbox — a Mailtrap alternative. Capture every email your apps send (SMTP <i>or</i> HTTP) and inspect it in a fast, modern, real-time UI. Built to run on a small VPS behind NAT with <a href="https://dokploy.com">Dokploy</a>.
+</p>
 
-## Fitur
-- **Multi-inbox** — tiap inbox punya kredensial SMTP + API token sendiri (seperti Mailtrap)
-- **Realtime** (SSE) + notifikasi toast + badge unread
-- Preview HTML responsif (desktop/tablet/mobile), sandboxed, opsi **block remote images** (tracking pixel)
-- Tab Text, Raw (.eml download), Headers + SMTP envelope, Attachments (inline `cid:` otomatis tampil)
-- **Check**: analisis HTML (alt text, link kosong/relatif/http, ukuran >102 KB Gmail clipping, tidak ada versi teks, dll)
-- Snippet integrasi siap-copy: Nodemailer, Laravel, Django, Python, cURL
-- **HTTP Ingest API** — kirim email lewat HTTPS saat port SMTP tidak bisa dibuka (cocok untuk VPS NAT)
-- Dark/light mode, shortcut keyboard (`j`/`k`, `d`, `/`), mobile friendly
-- Retensi otomatis (jumlah per inbox + umur), SQLite single file, ~0 dependency berat
+![Preview](docs/screenshots/preview.png)
 
-## Deploy di Dokploy (VPS NAT)
-1. Push folder ini ke repo Git (atau pakai *Raw* compose + build dari Git).
-2. Dokploy → **Create Service → Compose** → pilih repo → `docker-compose.yml`.
-3. Tab **Environment**, isi (lihat `.env.example`):
-   ```
-   ADMIN_PASSWORD=password-kuat
-   SMTP_PUBLIC_PORT=20123      # port yang di-forward NAT ke VPS kamu
-   PUBLIC_SMTP_HOST=ip-atau-host-nat-kamu
-   ```
-4. Tab **Domains** → Add: host `mail.domainkamu.com`, **Service Name** `mailnest`, **Port** `3000`, HTTPS on (Let's Encrypt).
-5. Deploy. Login ke `https://mail.domainkamu.com` dengan `ADMIN_PASSWORD`.
+## Features
+- **Multiple inboxes** — each with its own SMTP credentials and API token, like Mailtrap
+- **Real-time** (SSE) with toast notifications and unread badges
+- **Responsive HTML preview** (desktop / tablet / mobile), sandboxed, with an option to **block remote images** (tracking pixels)
+- Text, Raw (`.eml` download), Headers + SMTP envelope and Attachments tabs; inline `cid:` images render automatically
+- **Check** tab — static HTML analysis: missing alt text, empty/relative/`http://` links, no text alternative, size over Gmail's ~102 KB clipping limit
+- Copy-paste integration snippets: Nodemailer, Laravel, Django, Python, cURL
+- **HTTP ingest API** — send email over HTTPS when SMTP ports are not reachable (ideal for NAT)
+- Dark / light theme, keyboard shortcuts (`j`/`k`, `d`, `/`), mobile friendly
+- Automatic retention, single SQLite file, tiny footprint (3 npm dependencies)
 
-### Catatan khusus VPS NAT
-| Situasi | Solusi |
-|---|---|
-| Hanya 80/443 yang bisa diakses dari luar | Web UI lewat Traefik sudah cukup. Untuk kirim email dari luar, pakai **HTTP ingest** (`POST /api/inboxes/:id/ingest`, snippet ada di modal *Integration → HTTP*). |
-| Provider memberi range port (mis. 20100–20120) | Set `SMTP_PUBLIC_PORT` ke salah satu port itu. Mapping `host:2525` dibuat otomatis oleh compose. |
-| Aplikasi lain juga di Dokploy yang sama | Tidak perlu port publik: pakai host `mailnest` port `2525` lewat network `dokploy-network` (kedua service harus di network itu). |
-| Pakai Cloudflare proxy untuk domain | Boleh untuk web UI (SSE didukung). **SMTP tidak bisa lewat proxy Cloudflare** — gunakan IP/host langsung di `PUBLIC_SMTP_HOST`. |
-
-Keamanan: SMTP default **wajib auth** (`SMTP_REQUIRE_AUTH=true`) dan Mailnest **tidak pernah meneruskan** email ke luar, jadi bukan open relay. Tetap pakai password admin yang kuat; cookie sesi `HttpOnly` + `Secure` saat lewat HTTPS.
-
-## CI/CD: build otomatis & pull ke Dokploy
-Setiap push ke `main` menjalankan `.github/workflows/docker.yml`: smoke test end-to-end (SMTP, auth, HTTP ingest) → build image multi-arch (`amd64` + `arm64`) → push ke **GitHub Container Registry**:
-
-| Tag | Kapan |
-|---|---|
-| `ghcr.io/<owner>/<repo>:latest` | setiap push ke `main` |
-| `ghcr.io/<owner>/<repo>:sha-<7 char>` | setiap push (untuk pin/rollback) |
-| `:1.2.3`, `:1.2` | saat push tag `v1.2.3` |
-
-Pull request hanya menjalankan test + build (tanpa push). Tidak perlu secret tambahan — memakai `GITHUB_TOKEN`.
-
-**Pakai di Dokploy (tanpa build di VPS):**
-1. Jika repo/package **private**: Dokploy → *Settings → Registry* → tambah `ghcr.io`, username GitHub kamu, password = Personal Access Token dengan scope `read:packages`. (Atau ubah package jadi *Public* di GitHub → Packages → Package settings.)
-2. Pilih salah satu:
-   - **Compose**: pakai `docker-compose.image.yml`, lalu di Environment isi `MAILNEST_IMAGE=ghcr.io/<owner>/<repo>:latest` (huruf kecil semua) + variabel lain dari `.env.example`.
-   - **Application → Docker**: image `ghcr.io/<owner>/<repo>:latest`, port container `3000` (domain), publish `2525` ke port NAT kamu, mount volume ke `/data`.
-3. Setelah CI hijau, klik **Redeploy** di Dokploy untuk menarik `latest` terbaru (compose memakai `pull_policy: always`). Untuk rollback, ganti tag ke `sha-xxxxxxx`.
-
-## HTTP Ingest API
-```bash
-# JSON
-curl -X POST https://mail.domainkamu.com/api/inboxes/<INBOX_ID>/ingest \
-  -H "Authorization: Bearer <API_TOKEN>" -H "Content-Type: application/json" \
-  -d '{"from":"app@x.com","to":"u@y.com","subject":"Hi","html":"<b>Hello</b>","text":"Hello"}'
-# Raw .eml
-curl -X POST .../ingest -H "Authorization: Bearer <API_TOKEN>" -H "Content-Type: message/rfc822" --data-binary @mail.eml
-```
-API token juga bisa dipakai untuk `GET /api/inboxes/:id/messages` dan `GET /api/messages/:id` (berguna untuk E2E test: tunggu email lalu ambil link verifikasi).
-
-## Konfigurasi (env)
-| Variabel | Default | Keterangan |
+| Check tab | Dark mode | Mobile |
 |---|---|---|
-| `ADMIN_PASSWORD` | *(acak, dicetak di log)* | Password UI |
-| `SESSION_SECRET` | *(otomatis, disimpan di /data)* | Penanda tangan cookie |
-| `SMTP_REQUIRE_AUTH` | `true` | `false` → tanpa auth, masuk ke inbox pertama |
-| `SMTP_PUBLIC_PORT` / `PUBLIC_SMTP_HOST` | `2525` / domain UI | Ditampilkan di snippet; `SMTP_PUBLIC_PORT` juga port host di compose |
-| `MAX_MESSAGES_PER_INBOX` | `500` | Pesan terlama dihapus otomatis |
-| `RETENTION_DAYS` | `14` | `0` = nonaktif |
-| `MAX_MESSAGE_MB` | `25` | Batas ukuran email |
-| `SMTP_TLS_KEY` / `SMTP_TLS_CERT` | – | Aktifkan STARTTLS jika diisi |
+| ![](docs/screenshots/check.png) | ![](docs/screenshots/dark.png) | <img src="docs/screenshots/mobile.png" width="180"> |
 
-## Lokal
+## Quick start (local)
+Requires Node ≥ 22.13 (uses the built-in `node:sqlite`, no native build).
 ```bash
 npm install
-ADMIN_PASSWORD=dev npm start      # UI :3000, SMTP :2525
-SMTP_USER=... SMTP_PASS=... npm run seed
+ADMIN_PASSWORD=dev npm start          # UI on :3000, SMTP on :2525
+npm run seed                          # optional: send sample emails (see SMTP_USER / SMTP_PASS env)
 ```
-Butuh Node ≥ 22.13 (memakai `node:sqlite` bawaan, tanpa native build).
+Open <http://localhost:3000>, sign in with `ADMIN_PASSWORD`, then click **Integration** on an inbox for its SMTP credentials.
+
+## Deploy on Dokploy (VPS behind NAT)
+There are two ways; the second one (pull a prebuilt image) is recommended because the VPS doesn't have to build anything.
+
+**A. Build on the VPS** — Create Service → *Compose* → point at this repo → `docker-compose.yml`.
+
+**B. Pull the prebuilt image from GHCR** — use `docker-compose.image.yml` and set `MAILNEST_IMAGE=ghcr.io/<owner>/<repo>:latest` (lowercase). See [CI/CD](#cicd-build-image-and-auto-redeploy).
+
+Then:
+1. In **Environment** set (see `.env.example`):
+   ```
+   ADMIN_PASSWORD=a-strong-password
+   SMTP_PUBLIC_PORT=20123        # a port your NAT provider forwards to the VPS
+   PUBLIC_SMTP_HOST=your.nat.host.or.ip
+   ```
+2. In **Domains** add host `mail.yourdomain.com`, **Service Name** `mailnest`, **Port** `3000`, HTTPS on.
+3. Deploy and sign in at `https://mail.yourdomain.com`.
+
+### NAT notes
+| Situation | What to do |
+|---|---|
+| Only 80/443 are reachable from outside | The web UI works through Traefik. To send mail from outside, use the **HTTP ingest** API (`POST /api/inboxes/:id/ingest`; snippet under *Integration → HTTP*). |
+| Your provider gives you a port range (e.g. 20100–20120) | Set `SMTP_PUBLIC_PORT` to one of them. The compose file maps `host:<port>` → container `2525`. |
+| Your other apps run on the same Dokploy | No public port needed: use host `mailnest`, port `2525` over `dokploy-network`. |
+| Domain is proxied by Cloudflare | Fine for the web UI (SSE works). **SMTP cannot go through Cloudflare's proxy** — set `PUBLIC_SMTP_HOST` to the direct IP/host. |
+
+**Security:** SMTP requires authentication by default (`SMTP_REQUIRE_AUTH=true`) and Mailnest never relays mail to the outside, so it is not an open relay. Still use a strong admin password; the session cookie is `HttpOnly` and `Secure` behind HTTPS.
+
+## CI/CD: build image and auto-redeploy
+`.github/workflows/docker.yml` runs on every push to `main`:
+
+1. **test** — starts the server and runs an end-to-end smoke test (SMTP with credentials, bad credentials rejected, HTTP ingest, attachment parsing, API requires auth).
+2. **docker** — builds a multi-arch image (`amd64` + `arm64`) and pushes it to **GitHub Container Registry**.
+3. **deploy** — calls your **Dokploy webhook** so the new image is pulled and the service restarts.
+
+| Image tag | When |
+|---|---|
+| `ghcr.io/<owner>/<repo>:latest` | every push to `main` |
+| `ghcr.io/<owner>/<repo>:sha-<7 chars>` | every push (pin / roll back) |
+| `:1.2.3`, `:1.2` | when you push a tag `v1.2.3` |
+
+Pull requests only run the test and a build (nothing is pushed). No extra secrets are needed for the image — it uses `GITHUB_TOKEN`.
+
+### Pull the image in Dokploy
+If the repo/package is **private**: Dokploy → *Settings → Registry* → add `ghcr.io`, your GitHub username, and a Personal Access Token with `read:packages` (or make the package *Public* in GitHub → Packages).
+
+### Auto-redeploy webhook
+1. In Dokploy, open the service and turn **Auto Deploy** on. Copy its **webhook URL** from the service's *Deployments* tab (labels can differ slightly between Dokploy versions):
+   - Application: `https://<dokploy-host>/api/deploy/<token>`
+   - Compose: `https://<dokploy-host>/api/deploy/compose/<token>`
+2. In GitHub → *Settings → Secrets and variables → Actions → New repository secret*: name **`DOKPLOY_WEBHOOK_URL`**, value the URL above. The URL contains a secret token — keep it as a secret, never commit it.
+3. Push to `main`. When the image is published, the `deploy` job triggers the webhook. Without the secret the job is skipped with a notice, so the pipeline still works.
+
+Good to know:
+- Your Dokploy panel must be **reachable from GitHub's runners** (public domain, or a forwarded port on your NAT).
+- With **Auto Deploy off**, Dokploy answers HTTP 400 and the job fails with a hint. A wrong token gives 404. The script retries only transient errors (network / 5xx).
+- For an *Application* using the Docker provider, set the image to `ghcr.io/<owner>/<repo>:latest`. For *Compose*, use `docker-compose.image.yml` (`pull_policy: always` pulls the fresh `latest`).
+- Test it by hand: `DOKPLOY_WEBHOOK_URL=... sh scripts/dokploy-deploy.sh`
+
+## HTTP ingest API
+```bash
+# JSON
+curl -X POST https://mail.yourdomain.com/api/inboxes/<INBOX_ID>/ingest \
+  -H "Authorization: Bearer <API_TOKEN>" -H "Content-Type: application/json" \
+  -d '{"from":"app@x.com","to":"u@y.com","subject":"Hi","html":"<b>Hello</b>","text":"Hello"}'
+
+# Raw .eml
+curl -X POST https://mail.yourdomain.com/api/inboxes/<INBOX_ID>/ingest \
+  -H "Authorization: Bearer <API_TOKEN>" -H "Content-Type: message/rfc822" --data-binary @mail.eml
+```
+The inbox API token also works for `GET /api/inboxes/:id/messages` and `GET /api/messages/:id` — handy in E2E tests (wait for an email, then read the verification link).
+
+## Configuration
+| Variable | Default | Description |
+|---|---|---|
+| `ADMIN_PASSWORD` | *(random, printed in the log)* | UI password |
+| `SESSION_SECRET` | *(generated, stored in `/data`)* | Cookie signing secret |
+| `SMTP_REQUIRE_AUTH` | `true` | `false` → anonymous SMTP lands in the first inbox |
+| `SMTP_PUBLIC_PORT` / `PUBLIC_SMTP_HOST` | `2525` / UI domain | Shown in snippets; `SMTP_PUBLIC_PORT` is also the host port in compose |
+| `MAX_MESSAGES_PER_INBOX` | `500` | Oldest messages are removed automatically |
+| `RETENTION_DAYS` | `14` | `0` disables age-based cleanup |
+| `MAX_MESSAGE_MB` | `25` | Maximum email size |
+| `SMTP_TLS_KEY` / `SMTP_TLS_CERT` | – | Enables STARTTLS when both are set |
+| `PORT` / `SMTP_PORT` / `DATA_DIR` | `3000` / `2525` / `./data` | Listen ports and storage path |
+
+## Project layout
+```
+src/          server (http + api), smtp, sqlite store, mail parsing
+public/       UI (vanilla JS, no build step)
+scripts/      seed, smoke test, dokploy-deploy.sh
+brand/        logo source (.figcraft) and exports
+.github/      CI/CD workflow
+```
 
 ## Logo
-Sumber desain ada di `brand/mailnest.figcraft` (dibuat dengan `figcraft-cli`; script generator: `brand/gen-logo.mjs`). Hasil ekspor: `logo-icon.svg`, `logo-horizontal.svg`, serta PNG 192/512/1024.
+The design source is `brand/mailnest.figcraft` (made with `figcraft-cli`; generator: `brand/gen-logo.mjs`). Exports: `logo-icon.svg`, `logo-horizontal.svg` and PNGs at 192/512/1024.
