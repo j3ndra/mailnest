@@ -1,0 +1,343 @@
+[
+ {
+  "command": "node.create",
+  "params": {
+   "type": "frame",
+   "name": "Logo Icon",
+   "x": 0,
+   "y": 0,
+   "width": 512,
+   "height": 512,
+   "props": {
+    "fills": [],
+    "clip": false
+   },
+   "children": [
+    {
+     "type": "rectangle",
+     "name": "Background",
+     "x": 0,
+     "y": 0,
+     "width": 512,
+     "height": 512,
+     "props": {
+      "cornerRadius": 118,
+      "cornerSmoothing": 0.6,
+      "fills": [
+       {
+        "type": "linearGradient",
+        "stops": [
+         "#6d5efc",
+         "#c15cff"
+        ],
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "rectangle",
+     "name": "Envelope",
+     "x": 118,
+     "y": 100,
+     "width": 276,
+     "height": 190,
+     "props": {
+      "cornerRadius": 34,
+      "fills": [],
+      "strokes": [
+       "#ffffff"
+      ],
+      "strokeWeight": 20,
+      "strokeAlign": "center"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Flap",
+     "x": 0,
+     "y": 0,
+     "path": "M 140.00 134.00 L 256.00 216.00 L 372.00 134.00",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#ffffff"
+      ],
+      "strokeWeight": 20,
+      "strokeCap": "round",
+      "strokeJoin": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Nest bowl",
+     "x": 0,
+     "y": 0,
+     "path": "M 86.00 256.00 Q 256.00 290.00 426.00 256.00 C 420.00 372.00 340.00 414.00 256.00 414.00 C 172.00 414.00 92.00 372.00 86.00 256.00 Z",
+     "props": {
+      "fills": [
+       "#ffffff"
+      ],
+      "strokes": []
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 1",
+     "x": 0,
+     "y": 0,
+     "path": "M 112.00 306.00 Q 250.00 342.00 400.00 300.00",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 11,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 2",
+     "x": 0,
+     "y": 0,
+     "path": "M 136.00 346.00 Q 262.00 380.00 378.00 342.00",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 11,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 3",
+     "x": 0,
+     "y": 0,
+     "path": "M 176.00 382.00 Q 252.00 404.00 336.00 376.00",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 11,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "ellipse",
+     "name": "Notification",
+     "x": 366,
+     "y": 76,
+     "width": 64,
+     "height": 64,
+     "props": {
+      "fills": [
+       "#ffd166"
+      ],
+      "strokes": [
+       "#8a5cff"
+      ],
+      "strokeWeight": 10,
+      "strokeAlign": "outside"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "command": "node.create",
+  "params": {
+   "type": "frame",
+   "name": "Logo Horizontal",
+   "x": 640,
+   "y": 0,
+   "width": 1080,
+   "height": 360,
+   "props": {
+    "fills": [],
+    "clip": false
+   },
+   "children": [
+    {
+     "type": "rectangle",
+     "name": "Background",
+     "x": 36,
+     "y": 36,
+     "width": 288,
+     "height": 288,
+     "props": {
+      "cornerRadius": 66.375,
+      "cornerSmoothing": 0.6,
+      "fills": [
+       {
+        "type": "linearGradient",
+        "stops": [
+         "#6d5efc",
+         "#c15cff"
+        ],
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "rectangle",
+     "name": "Envelope",
+     "x": 102.375,
+     "y": 92.25,
+     "width": 155.25,
+     "height": 106.875,
+     "props": {
+      "cornerRadius": 19.125,
+      "fills": [],
+      "strokes": [
+       "#ffffff"
+      ],
+      "strokeWeight": 11.25,
+      "strokeAlign": "center"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Flap",
+     "x": 0,
+     "y": 0,
+     "path": "M 114.75 111.38 L 180.00 157.50 L 245.25 111.38",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#ffffff"
+      ],
+      "strokeWeight": 11.25,
+      "strokeCap": "round",
+      "strokeJoin": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Nest bowl",
+     "x": 0,
+     "y": 0,
+     "path": "M 84.38 180.00 Q 180.00 199.13 275.63 180.00 C 272.25 245.25 227.25 268.88 180.00 268.88 C 132.75 268.88 87.75 245.25 84.38 180.00 Z",
+     "props": {
+      "fills": [
+       "#ffffff"
+      ],
+      "strokes": []
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 1",
+     "x": 0,
+     "y": 0,
+     "path": "M 99.00 208.13 Q 176.63 228.38 261.00 204.75",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 6.19,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 2",
+     "x": 0,
+     "y": 0,
+     "path": "M 112.50 230.63 Q 183.38 249.75 248.63 228.38",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 6.19,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "vector",
+     "name": "Weave 3",
+     "x": 0,
+     "y": 0,
+     "path": "M 135.00 250.88 Q 177.75 263.25 225.00 247.50",
+     "props": {
+      "fills": [],
+      "strokes": [
+       "#a98bff"
+      ],
+      "strokeWeight": 6.19,
+      "strokeCap": "round"
+     }
+    },
+    {
+     "type": "ellipse",
+     "name": "Notification",
+     "x": 241.875,
+     "y": 78.75,
+     "width": 36,
+     "height": 36,
+     "props": {
+      "fills": [
+       "#ffd166"
+      ],
+      "strokes": [
+       "#8a5cff"
+      ],
+      "strokeWeight": 5.63,
+      "strokeAlign": "outside"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Wordmark",
+     "text": "Mailnest",
+     "x": 370,
+     "y": 84,
+     "props": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontWeight": 800,
+      "fontSize": 150,
+      "letterSpacing": "-3%",
+      "fills": [
+       {
+        "type": "linearGradient",
+        "stops": [
+         "#6d5efc",
+         "#c15cff"
+        ],
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "textAutoResize": "widthAndHeight"
+     }
+    }
+   ]
+  }
+ }
+]

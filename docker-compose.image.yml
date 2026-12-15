@@ -1,0 +1,28 @@
+# Versi "pull image" untuk Dokploy: tidak build di VPS, cukup pull dari GHCR.
+# Set di tab Environment: MAILNEST_IMAGE=ghcr.io/<owner>/<repo>:latest  (lowercase)
+services:
+  mailnest:
+    image: ${MAILNEST_IMAGE:?set MAILNEST_IMAGE, mis. ghcr.io/owner/mailnest:latest}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD di tab Environment}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      SMTP_REQUIRE_AUTH: ${SMTP_REQUIRE_AUTH:-true}
+      PUBLIC_SMTP_HOST: ${PUBLIC_SMTP_HOST:-}
+      SMTP_PUBLIC_PORT: ${SMTP_PUBLIC_PORT:-2525}
+      MAX_MESSAGES_PER_INBOX: ${MAX_MESSAGES_PER_INBOX:-500}
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+    volumes:
+      - mailnest-data:/data
+    ports:
+      - "${SMTP_PUBLIC_PORT:-2525}:2525"
+    networks:
+      - dokploy-network
+
+volumes:
+  mailnest-data:
+
+networks:
+  dokploy-network:
+    external: true

@@ -1,0 +1,30 @@
+# Deploy di Dokploy: Create Service -> Compose -> (Git / Raw) -> paste file ini.
+# Lalu tab "Domains": host = mail.domainkamu.com, service = mailnest, port = 3000 (HTTPS + Let's Encrypt).
+services:
+  mailnest:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD di tab Environment}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      SMTP_REQUIRE_AUTH: ${SMTP_REQUIRE_AUTH:-true}
+      PUBLIC_SMTP_HOST: ${PUBLIC_SMTP_HOST:-}
+      SMTP_PUBLIC_PORT: ${SMTP_PUBLIC_PORT:-2525}
+      MAX_MESSAGES_PER_INBOX: ${MAX_MESSAGES_PER_INBOX:-500}
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+    volumes:
+      - mailnest-data:/data
+    # Port SMTP di host. Di VPS NAT, isi SMTP_PUBLIC_PORT dengan salah satu port
+    # yang di-forward provider (mis. 20123) -> container tetap listen di 2525.
+    # Web UI (3000) TIDAK dipublish; diakses lewat Traefik/Domain Dokploy.
+    ports:
+      - "${SMTP_PUBLIC_PORT:-2525}:2525"
+    networks:
+      - dokploy-network
+
+volumes:
+  mailnest-data:
+
+networks:
+  dokploy-network:
+    external: true
