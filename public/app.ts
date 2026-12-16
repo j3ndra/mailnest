@@ -165,7 +165,7 @@ function shell() {
       <div class="list-head">
         <button class="btn ghost icon back" data-act="to-inboxes" aria-label="Inboxes">${ic('back')}</button>
         <h2 id="inbox-title"></h2>
-        <button class="btn sm" data-act="integration" title="SMTP credentials & snippets">${ic('plug')} Integration</button>
+        <button class="btn sm" data-act="integration" title="SMTP credentials & snippets">${ic('plug')}<span class="lbl">Integration</span></button>
         <button class="btn ghost icon sm" data-act="inbox-menu" title="Inbox settings">${ic('edit')}</button>
       </div>
       <div class="searchbar">
