@@ -31,6 +31,7 @@ Butuh [Bun](https://bun.sh) ≥ 1.2 (memakai `bun:sqlite` bawaan, tanpa native b
 bun install
 ADMIN_PASSWORD=dev bun run start          # UI di :3000, SMTP di :2525
 bun run seed                          # opsional: kirim email contoh (set env SMTP_USER / SMTP_PASS)
+bun run typecheck                    # cek tipe server, script, dan UI
 ```
 Buka <http://localhost:3000>, login dengan `ADMIN_PASSWORD`, lalu klik **Integration** pada sebuah inbox untuk melihat kredensial SMTP-nya.
 
@@ -141,7 +142,7 @@ API token inbox juga bisa dipakai untuk `GET /api/inboxes/:id/messages` dan `GET
 ## Struktur proyek
 ```
 src/          server (http + api), smtp, store sqlite, parsing email
-public/       UI (vanilla JS, tanpa build step)
+public/       UI (TypeScript, di-transpile otomatis oleh Bun — tanpa build step)
 scripts/      seed, smoke test, dokploy-deploy.sh
 brand/        sumber logo (.figcraft) dan hasil ekspor
 .github/      workflow CI/CD

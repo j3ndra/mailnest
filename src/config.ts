@@ -3,13 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const env = process.env;
-const num = (v, d) => (v === undefined || v === '' || Number.isNaN(+v) ? d : +v);
+const num = (v: string | undefined, d: number): number => (v === undefined || v === '' || Number.isNaN(+v) ? d : +v);
 
 const dataDir = path.resolve(env.DATA_DIR || './data');
 mkdirSync(dataDir, { recursive: true });
 
 // Persisted secrets so sessions & generated password survive restarts.
-function persisted(name, make) {
+function persisted(name: string, make: () => string): string {
   const file = path.join(dataDir, name);
   if (existsSync(file)) return readFileSync(file, 'utf8').trim();
   const value = make();

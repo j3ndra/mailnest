@@ -1,16 +1,17 @@
-import http from 'node:http';
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config } from './config.js';
-import * as store from './store.js';
-import { addrList, compose, parse } from './mail.js';
-import { startSmtp } from './smtp.js';
-import { welcomeMail } from './welcome.js';
+import { config } from './config.ts';
+import * as store from './store.ts';
+import type { Inbox, MessageRow, StoreEvent } from './store.ts';
+import { addrList, compose, parse } from './mail.ts';
+import { startSmtp } from './smtp.ts';
+import { welcomeMail } from './welcome.ts';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const MIME = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -18,19 +19,36 @@ const MIME = {
 };
 
 class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(public status: number, message: string) { super(message); }
 }
 
+interface Auth { admin?: true; inbox?: Inbox }
+
+interface Ctx {
+  req: IncomingMessage;
+  res: ServerResponse;
+  url: URL;
+  params: Record<string, string>;
+  auth: Auth;
+}
+
+type Handler = (c: Ctx) => unknown | Promise<unknown>;
+
+interface Route { method: string; re: RegExp; keys: string[]; handler: Handler }
+
+// Request bodies are untrusted JSON; every field is validated where it is used.
+type Json = Record<string, any>;
+
 // ---------- sessions ----------
-const b64 = (s) => Buffer.from(s).toString('base64url');
-const hmac = (s) => createHmac('sha256', config.secret).update(s).digest('base64url');
-const sha = (s) => createHash('sha256').update(String(s)).digest();
+const b64 = (s: string) => Buffer.from(s).toString('base64url');
+const hmac = (s: string) => createHmac('sha256', config.secret).update(s).digest('base64url');
+const sha = (s: unknown) => createHash('sha256').update(String(s)).digest();
 
 function makeSession() {
   const body = b64(JSON.stringify({ exp: Date.now() + config.sessionHours * 3_600_000 }));
   return `${body}.${hmac(body)}`;
 }
-function validSession(token) {
+function validSession(token: string | undefined): boolean {
   if (!token) return false;
   const [body, sig] = token.split('.');
   if (!body || !sig) return false;
@@ -38,16 +56,18 @@ function validSession(token) {
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
   try { return JSON.parse(Buffer.from(body, 'base64url').toString()).exp > Date.now(); } catch { return false; }
 }
-const parseCookies = (h = '') =>
-  Object.fromEntries(h.split(';').map((c) => c.trim().split(/=(.*)/s).slice(0, 2)).filter(([k]) => k));
+const parseCookies = (h = ''): Record<string, string> =>
+  Object.fromEntries(
+    h.split(';').map((c) => c.trim().split(/=(.*)/s).slice(0, 2) as [string, string]).filter(([k]) => k),
+  );
 
-const failures = new Map(); // ip -> {n, until}
-const clientIp = (req) => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const failures = new Map<string, { n: number; until: number }>(); // ip -> {n, until}
+const clientIp = (req: IncomingMessage): string => (String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')).split(',')[0]!.trim();
 
 // ---------- helpers ----------
-function send(res, status, body, headers = {}) {
+function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}): void {
   const isObj = body !== null && typeof body === 'object' && !Buffer.isBuffer(body);
-  const payload = isObj ? JSON.stringify(body) : body ?? '';
+  const payload = isObj ? JSON.stringify(body) : ((body ?? '') as string | Buffer);
   res.writeHead(status, {
     'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',
@@ -57,9 +77,9 @@ function send(res, status, body, headers = {}) {
   res.end(payload);
 }
 
-function readBody(req, limit) {
+function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const chunks = [];
+    const chunks: Buffer[] = [];
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
@@ -71,29 +91,29 @@ function readBody(req, limit) {
   });
 }
 
-const jsonBody = async (req) => {
+const jsonBody = async (req: IncomingMessage): Promise<Json> => {
   const buf = await readBody(req, 1_000_000);
   if (!buf.length) return {};
   try { return JSON.parse(buf.toString()); } catch { throw new HttpError(400, 'Invalid JSON'); }
 };
 
-function authOf(req) {
+function authOf(req: IncomingMessage): Auth {
   const cookies = parseCookies(req.headers.cookie);
   if (validSession(cookies.mn_session)) return { admin: true };
-  const bearer = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.headers['x-api-token'];
+  const bearer = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || (req.headers['x-api-token'] as string | undefined);
   if (bearer) {
     const inbox = store.inboxByToken(bearer);
     if (inbox) return { inbox };
   }
   return {};
 }
-const needAdmin = (c) => { if (!c.auth.admin) throw new HttpError(401, 'Unauthorized'); };
-function needInbox(c, id) {
+const needAdmin = (c: Ctx) => { if (!c.auth.admin) throw new HttpError(401, 'Unauthorized'); };
+function needInbox(c: Ctx, id: string) {
   if (c.auth.admin) return;
   if (c.auth.inbox?.id === id) return;
   throw new HttpError(c.auth.inbox ? 403 : 401, c.auth.inbox ? 'Forbidden' : 'Unauthorized');
 }
-function loadMessage(c) {
+function loadMessage(c: Ctx): MessageRow {
   const row = store.getMessageRow(c.params.id);
   if (!row) throw new HttpError(404, 'Message not found');
   needInbox(c, row.inbox_id);
@@ -101,18 +121,18 @@ function loadMessage(c) {
 }
 
 // ---------- SSE ----------
-const clients = new Set();
-store.bus.on('event', (ev) => {
+const clients = new Set<ServerResponse>();
+store.bus.on('event', (ev: StoreEvent) => {
   const line = `data: ${JSON.stringify(ev)}\n\n`;
   for (const res of clients) res.write(line);
 });
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20_000).unref();
 
 // ---------- routes ----------
-const routes = [];
-const route = (method, pattern, handler) => {
-  const keys = [];
-  const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/]+)')) + '$');
+const routes: Route[] = [];
+const route = (method: string, pattern: string, handler: Handler) => {
+  const keys: string[] = [];
+  const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k: string) => (keys.push(k), '([^/]+)')) + '$');
   routes.push({ method, re, keys, handler });
 };
 
@@ -141,7 +161,7 @@ route('GET', '/api/me', (c) => send(c.res, c.auth.admin ? 200 : 401, { admin: !!
 
 route('GET', '/api/config', (c) => {
   needAdmin(c);
-  const host = (c.req.headers['x-forwarded-host'] || c.req.headers.host || 'localhost').split(',')[0].replace(/:\d+$/, '');
+  const host = String(c.req.headers['x-forwarded-host'] || c.req.headers.host || 'localhost').split(',')[0]!.replace(/:\d+$/, '');
   const proto = c.req.headers['x-forwarded-proto'] || 'http';
   const origin = `${proto}://${c.req.headers['x-forwarded-host'] || c.req.headers.host}`;
   send(c.res, 200, {
@@ -209,8 +229,8 @@ route('GET', '/api/inboxes/:id/messages', (c) => {
   send(c.res, 200, store.listMessages(c.params.id, {
     q: (p.get('q') || '').slice(0, 200),
     unread: p.get('unread') === '1',
-    limit: +p.get('limit') || 50,
-    offset: +p.get('offset') || 0,
+    limit: Number(p.get('limit')) || 50,
+    offset: Number(p.get('offset')) || 0,
   }));
 });
 
@@ -230,7 +250,7 @@ route('POST', '/api/inboxes/:id/ingest', async (c) => {
       cc: j.cc, bcc: j.bcc, replyTo: j.replyTo,
       subject: j.subject || '(no subject)',
       text: j.text, html: j.html,
-      attachments: (j.attachments || []).map((a) => ({
+      attachments: (j.attachments || []).map((a: Json) => ({
         filename: a.filename, contentType: a.contentType, content: a.content, encoding: 'base64', cid: a.cid,
       })),
     });
@@ -277,7 +297,7 @@ route('GET', '/api/messages/:id/html', async (c) => {
   const blockRemote = c.url.searchParams.get('remote') === '0';
   let html = p.html;
   if (!html) {
-    const esc = (p.text || '').replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+    const esc = (p.text || '').replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as Record<string, string>)[ch]!);
     html = `<pre style="font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;margin:0;padding:16px">${esc.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre>`;
   }
   const csp = [
@@ -316,6 +336,20 @@ route('GET', '/api/messages/:id/attachments/:idx', async (c) => {
   });
 });
 
+route('POST', '/api/messages/bulk', async (c) => {
+  needAdmin(c);
+  const { action, ids, to } = await jsonBody(c.req);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every((i) => typeof i === 'string')) {
+    throw new HttpError(400, 'ids must be a list of 1-500 message ids');
+  }
+  if (action === 'delete') return send(c.res, 200, { ok: true, count: store.deleteMessages(ids) });
+  if (action === 'move') {
+    if (!store.getInbox(to)) throw new HttpError(404, 'Target inbox not found');
+    return send(c.res, 200, { ok: true, count: store.moveMessages(ids, to) });
+  }
+  throw new HttpError(400, 'Unknown action');
+});
+
 route('PATCH', '/api/messages/:id', async (c) => {
   const row = loadMessage(c);
   const { read } = await jsonBody(c.req);
@@ -331,14 +365,25 @@ route('DELETE', '/api/messages/:id', (c) => {
 route('GET', '/healthz', (c) => send(c.res, 200, { ok: true }));
 
 // ---------- static ----------
-async function serveStatic(req, res, pathname) {
+// The UI is written in TypeScript (public/app.ts). Browsers get it as /app.js,
+// transpiled on demand by Bun (no build step) and cached until the file changes.
+const transpiler = new Bun.Transpiler({ loader: 'ts' });
+let uiCache: { mtime: number; code: string } | null = null;
+async function uiScript(): Promise<string> {
+  const file = Bun.file(path.join(PUBLIC_DIR, 'app.ts'));
+  const mtime = file.lastModified;
+  if (!uiCache || uiCache.mtime !== mtime) uiCache = { mtime, code: transpiler.transformSync(await file.text()) };
+  return uiCache.code;
+}
+
+async function serveStatic(res: ServerResponse, pathname: string): Promise<void> {
   const rel = pathname === '/' ? 'index.html' : pathname.slice(1);
   const file = path.join(PUBLIC_DIR, rel);
-  if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 404, 'Not found');
+  if (!file.startsWith(PUBLIC_DIR + path.sep) || !(path.extname(file) in MIME)) return send(res, 404, 'Not found');
   try {
-    const buf = await readFile(file);
+    const buf = rel === 'app.js' ? await uiScript() : await readFile(file);
     send(res, 200, buf, {
-      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Content-Type': MIME[path.extname(file)]!,
       'Cache-Control': 'no-cache',
       'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'",
     });
@@ -348,7 +393,7 @@ async function serveStatic(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+  const url = new URL(req.url || '/', 'http://x');
   const pathname = decodeURIComponent(url.pathname);
   try {
     if (pathname.startsWith('/api/') || pathname === '/healthz') {
@@ -368,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       throw new HttpError(404, 'Not found');
     }
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed');
-    await serveStatic(req, res, pathname);
+    await serveStatic(res, pathname);
   } catch (err) {
     if (res.headersSent) return res.end();
     if (err instanceof HttpError) return send(res, err.status, { error: err.message });

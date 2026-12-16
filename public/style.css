@@ -91,6 +91,20 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .msg-prev { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pills { display: flex; gap: 5px; margin-top: 4px; }
 .pill { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--muted); }
+.bulk { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.bulk[hidden] { display: none; }
+.bulk .grow { flex: 1; }
+.chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; }
+.chk input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line-2); color: inherit; }
+.sel-box { width: 18px; height: 18px; margin-top: 9px; border-radius: 5px; border: 1.5px solid var(--line-2); display: grid; place-items: center; flex: none; color: transparent; }
+.sel-box svg.i { width: 12px; height: 12px; stroke-width: 3; }
+.msg.selected { background: var(--accent-soft); }
+.msg.selected .sel-box { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
+.pick-list { display: flex; flex-direction: column; gap: 6px; }
+.pick { width: 100%; padding: 10px 12px; }
+.pick .dot { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
 .empty { display: grid; place-items: center; text-align: center; color: var(--muted); padding: 48px 24px; height: 100%; }
 .empty .big { font-size: 40px; margin-bottom: 6px; }
 .empty h3 { margin: 0 0 4px; color: var(--text); }

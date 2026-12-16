@@ -22,10 +22,12 @@ jobs:
         with:
           bun-version: 1.x
       - run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
       - name: Check that everything bundles
         run: |
-          bun build src/server.js scripts/smoke.mjs scripts/seed.js --target=bun --outdir="$RUNNER_TEMP/check"
-          bun build public/app.js --target=browser --outdir="$RUNNER_TEMP/check-ui"
+          bun build src/server.ts scripts/smoke.ts scripts/seed.ts --target=bun --outdir="$RUNNER_TEMP/check"
+          bun build public/app.ts --target=browser --outdir="$RUNNER_TEMP/check-ui"
       - name: Start server and run end-to-end smoke test
         env:
           ADMIN_PASSWORD: ci-password
@@ -33,9 +35,9 @@ jobs:
           PORT: 3000
           SMTP_PORT: 2525
         run: |
-          bun src/server.js &
+          bun src/server.ts &
           for i in $(seq 1 30); do curl -fs localhost:3000/healthz >/dev/null && break; sleep 1; done
-          bun scripts/smoke.mjs
+          bun scripts/smoke.ts
 
   docker:
     name: Build image

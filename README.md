@@ -31,6 +31,7 @@ Requires [Bun](https://bun.sh) ≥ 1.2 (uses the built-in `bun:sqlite`, no nativ
 bun install
 ADMIN_PASSWORD=dev bun run start          # UI on :3000, SMTP on :2525
 bun run seed                          # optional: send sample emails (see SMTP_USER / SMTP_PASS env)
+bun run typecheck                    # type-check server, scripts and UI
 ```
 Open <http://localhost:3000>, sign in with `ADMIN_PASSWORD`, then click **Integration** on an inbox for its SMTP credentials.
 
@@ -141,7 +142,7 @@ The inbox API token also works for `GET /api/inboxes/:id/messages` and `GET /api
 ## Project layout
 ```
 src/          server (http + api), smtp, sqlite store, mail parsing
-public/       UI (vanilla JS, no build step)
+public/       UI (TypeScript, transpiled on the fly by Bun — no build step)
 scripts/      seed, smoke test, dokploy-deploy.sh
 brand/        logo source (.figcraft) and exports
 .github/      CI/CD workflow

@@ -1,4 +1,4 @@
-import { compose } from './mail.js';
+import { compose } from './mail.ts';
 
 export const welcomeMail = () =>
   compose({

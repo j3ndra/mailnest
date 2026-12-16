@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import path from 'node:path';
 
-export function openDb(dir) {
+export function openDb(dir: string): Database {
   const db = new Database(path.join(dir, 'mailnest.db'), { create: true, strict: true });
   db.exec(`
     PRAGMA journal_mode = WAL;

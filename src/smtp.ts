@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { SMTPServer } from 'smtp-server';
-import { config } from './config.js';
-import { addMessage, inboxByCreds } from './store.js';
+import { config } from './config.ts';
+import { addMessage, inboxByCreds } from './store.ts';
 
-export function startSmtp(defaultInboxId) {
+export function startSmtp(defaultInboxId: string): SMTPServer {
   const tls = config.tlsKey && config.tlsCert
     ? { key: readFileSync(config.tlsKey), cert: readFileSync(config.tlsCert) }
     : null;
@@ -20,21 +20,21 @@ export function startSmtp(defaultInboxId) {
     size: config.maxMessageBytes,
     maxClients: 100,
     onAuth(auth, session, cb) {
-      const inbox = inboxByCreds(auth.username, auth.password);
+      const inbox = inboxByCreds(auth.username ?? '', auth.password ?? '');
       if (!inbox) return cb(new Error('Invalid SMTP credentials'));
       cb(null, { user: inbox.id });
     },
     onData(stream, session, cb) {
-      const chunks = [];
+      const chunks: Buffer[] = [];
       stream.on('data', (c) => chunks.push(c));
       stream.on('end', async () => {
         if (stream.sizeExceeded) {
           return cb(Object.assign(new Error('Message exceeds size limit'), { responseCode: 552 }));
         }
         try {
-          const inboxId = session.user || defaultInboxId;
+          const inboxId = (session.user as string | undefined) || defaultInboxId;
           const envelope = {
-            from: session.envelope.mailFrom?.address || '',
+            from: (session.envelope.mailFrom ? session.envelope.mailFrom.address : '') || '',
             to: session.envelope.rcptTo.map((r) => r.address),
             remote: session.remoteAddress,
           };
